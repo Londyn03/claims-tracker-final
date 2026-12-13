@@ -2,12 +2,12 @@
 
 A web app that helps dental and medical billing staff track insurance claims from submission to payment, log denials, and work aging AR.
 
-> **Status:** MVP complete (Unit 12, Sprint 1). Full release with search/filters, follow-ups, payer reports, and the AI denial assistant is planned for Sprint 2 (Unit 14).
+> **Status:** Complete. Sprint 1 (MVP), Sprint 2 (CI/CD pipeline to Google Cloud Run), and Sprint 3 (search/filters, follow-up dates, payer report, denial code explainer) are done.
 
 ## Project Links
 - Jira board: PASTE-JIRA-LINK-HERE
 - Confluence space: PASTE-CONFLUENCE-LINK-HERE
-- Live app (Google Cloud Run):(https://claims-tracker-869177360535.us-central1.run.app/)
+- Live app (Google Cloud Run): https://claims-tracker-869177360535.us-central1.run.app/
 
 > Note: Atlassian's free plan doesn't allow public/anonymous viewing for Jira or Confluence. Happy to add you as a viewer — just reply with the email you'd like me to use.
 
@@ -17,19 +17,28 @@ A web app that helps dental and medical billing staff track insurance claims fro
 | Add a new claim with required-field validation | CT-4 | Done |
 | View all claims (newest first, with age in days) | CT-5 | Done |
 | Update claim status (Submitted, Pending, Paid, Denied, Appealed) | CT-6 | Done |
-| App containerized and deployed to Cloud Run | CT-8 | Deployment attempted |
+| App containerized and deployed to Cloud Run | CT-8 | Done (Sprint 2) |
 | AR aging dashboard (0–30, 31–60, 61–90, 90+ days) | CT-32 | Done |
 | Log a denial code and notes on a claim | CT-33 | Done |
+
+## Sprint 3 Features
+| Feature | What it does |
+|---------|--------------|
+| Search and filters | Search by patient ID or procedure code; filter by payer, status, or overdue follow-ups |
+| Follow-up dates | Set a follow-up date on any claim; overdue ones are highlighted with a banner count |
+| Payer report | Claims, billed, paid, outstanding, and denial rate for each insurance company |
+| Denial code explainer | Click "Explain code" on a denial to see what the code means and the next step (CO-4, 16, 18, 22, 27, 29, 45, 50, 96, 97, 119, 197; PR-1, 2, 3) |
+| Safer rendering | User-entered text is escaped before it's shown on the page |
 
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Node.js, Express |
-| Data | In-memory store with fictional demo data (PostgreSQL planned for Sprint 2) |
+| Data | In-memory store with fictional demo data (resets when the app restarts) |
 | Testing | Jest, Supertest |
 | Containers | Docker |
-| CI | GitHub Actions (runs tests on every pull request and push to main) |
+| CI/CD | GitHub Actions (tests on every push and PR; auto-deploy to Cloud Run on merge to main) |
 | Hosting | Google Cloud Run |
 
 ## Project Structure
@@ -46,7 +55,12 @@ claims-tracker-final/
 ## API Endpoints
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/claims` | List all claims, newest first |
+| GET | `/health` | Health check used by the deploy pipeline |
+| GET | `/api/claims` | List claims, newest first. Optional: `?search=`, `?payer=`, `?status=`, `?overdue=true` |
+| GET | `/api/payers` | List of payer names |
+| GET | `/api/reports/payers` | Totals and denial rate by payer |
+| GET | `/api/denial-codes/:code` | Plain-language explanation and next step for a denial code |
+| PUT | `/api/claims/:id/follow-up` | Set or clear a follow-up date (`YYYY-MM-DD`) |
 | POST | `/api/claims` | Add a claim |
 | PUT | `/api/claims/:id` | Update a claim's status |
 | POST | `/api/claims/:id/denials` | Log a denial code and notes |

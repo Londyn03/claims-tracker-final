@@ -32,17 +32,38 @@
     </section>
 
     <section>
+      <h2>Payer Report</h2>
+      <table>
+        <thead>
+          <tr><th>Payer</th><th>Claims</th><th>Billed</th><th>Paid</th><th>Outstanding</th><th>Denial rate</th></tr>
+        </thead>
+        <tbody id="payer-body"></tbody>
+      </table>
+    </section>
+
+    <section>
       <h2>Claims</h2>
+      <div class="filters">
+        <input id="search" placeholder="Search patient ID or procedure code" />
+        <select id="payer-filter"><option value="">All payers</option></select>
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option>Submitted</option><option>Pending</option><option>Paid</option><option>Denied</option><option>Appealed</option>
+        </select>
+        <label class="check"><input type="checkbox" id="overdue-filter" /> Overdue follow-ups only</label>
+        <button type="button" id="clear-filters" class="secondary">Clear</button>
+      </div>
+      <p id="overdue-banner" class="overdue-banner" hidden></p>
       <p id="filter-label" class="muted"></p>
       <table>
         <thead>
           <tr>
-            <th>Patient</th><th>Payer</th><th>DOS</th><th>Code</th><th>Amount</th><th>Age</th><th>Status</th><th>Denial</th>
+            <th>Patient</th><th>Payer</th><th>DOS</th><th>Code</th><th>Amount</th><th>Age</th><th>Status</th><th>Follow-up</th><th>Denial</th>
           </tr>
         </thead>
         <tbody id="claims-body"></tbody>
       </table>
-      <p id="empty" class="muted" hidden>No claims yet. Add one above.</p>
+      <p id="empty" class="muted" hidden>No claims match. Try clearing the filters or add a claim above.</p>
     </section>
   </main>
 
