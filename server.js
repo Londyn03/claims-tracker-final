@@ -81,6 +81,11 @@ function explainDenial(rawCode) {
   return { code: group ? `${group}-${Number(match[2])}` : String(Number(match[2])), ...info };
 }
 
+// GET /health - used by the deploy pipeline to confirm the app is up
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', claims: claims.length });
+});
+
 // GET /api/claims - list claims, newest date of service first
 // Optional filters: ?search= (patient ID or procedure code), ?payer=, ?status=, ?overdue=true
 app.get('/api/claims', (req, res) => {
