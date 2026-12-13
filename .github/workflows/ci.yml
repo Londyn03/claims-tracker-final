@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   pull_request:
@@ -6,13 +6,72 @@ on:
   push:
     branches: [main]
 
+# Only one deploy at a time
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SERVICE: claims-tracker
+  REGION: us-central1
+
 jobs:
   test:
+    name: Run tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
+          cache: npm
+      - run: npm ci
       - run: npm test
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: test                      # only runs if tests pass
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Save current revision (for rollback)
+        id: prev
+        run: |
+          PREV=$(gcloud run services describe "$SERVICE" --region "$REGION" \
+            --format='value(status.latestReadyRevisionName)' 2>/dev/null || echo "")
+          echo "revision=$PREV" >> "$GITHUB_OUTPUT"
+          echo "Previous revision: ${PREV:-none (first deploy)}"
+
+      - name: Deploy
+        run: |
+          gcloud run deploy "$SERVICE" --source . --region "$REGION" \
+            --allow-unauthenticated --quiet
+
+      - name: Health check (roll back if it fails)
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
+          echo "Checking $URL/health"
+          for i in 1 2 3 4 5; do
+            if curl -fsS "$URL/health"; then
+              echo ""; echo "Deploy healthy: $URL"; exit 0
+            fi
+            echo "Attempt $i failed, retrying in 10s..."; sleep 10
+          done
+          echo "Health check failed."
+          if [ -n "${{ steps.prev.outputs.revision }}" ]; then
+            echo "Rolling back to ${{ steps.prev.outputs.revision }}"
+            gcloud run services update-traffic "$SERVICE" --region "$REGION" \
+              --to-revisions "${{ steps.prev.outputs.revision }}=100"
+          fi
+          exit 1

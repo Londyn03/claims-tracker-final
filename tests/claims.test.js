@@ -62,3 +62,30 @@ describe('Claims API', () => {
     expect(count).toBe(4);
   });
 });
+
+describe('Health check', () => {
+  test('GET /health returns ok', async () => {
+    const res = await request(app).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+  });
+});
+
+describe('Error handling', () => {
+  test('PUT /api/claims/:id returns 404 for a claim that does not exist', async () => {
+    const res = await request(app).put('/api/claims/999').send({ status: 'Paid' });
+    expect(res.status).toBe(404);
+  });
+
+  test('POST /api/claims rejects a negative amount', async () => {
+    const res = await request(app).post('/api/claims').send({
+      patientId: 'P-2002', payer: 'Aetna', dateOfService: '2026-11-01', procedureCode: 'D0120', amount: -5
+    });
+    expect(res.status).toBe(400);
+  });
+
+  test('POST /api/claims/:id/denials requires a denial code', async () => {
+    const res = await request(app).post('/api/claims/2/denials').send({ notes: 'no code' });
+    expect(res.status).toBe(400);
+  });
+});

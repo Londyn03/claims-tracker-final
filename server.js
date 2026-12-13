@@ -44,6 +44,11 @@ function withAge(c) {
   return { ...c, age: ageInDays(c.dateOfService) };
 }
 
+// GET /health - used by the deploy pipeline to confirm the app is up
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', claims: claims.length });
+});
+
 // GET /api/claims - list all claims, newest date of service first
 app.get('/api/claims', (req, res) => {
   const sorted = [...claims].sort((a, b) => b.dateOfService.localeCompare(a.dateOfService));

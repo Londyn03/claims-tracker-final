@@ -80,9 +80,37 @@ Open http://localhost:8080
 gcloud run deploy claims-tracker --source . --region us-central1 --allow-unauthenticated
 ```
 
+## CI/CD Pipeline (GitHub Actions)
+The workflow lives in `.github/workflows/ci.yml`.
+
+| When | What happens |
+|------|--------------|
+| Push or pull request to `main` | **Test job:** installs dependencies and runs the Jest test suite |
+| Push/merge to `main` and tests pass | **Deploy job:** signs in to Google Cloud and deploys to Cloud Run with `gcloud run deploy --source .` |
+| After every deploy | **Health check:** calls `/health` up to 5 times. If it fails, traffic is sent back to the previous working revision and the job fails |
+
+If any test fails, the deploy job is skipped, so broken code never reaches production.
+
+### Required GitHub Secrets
+| Secret | What it is |
+|--------|------------|
+| `GCP_PROJECT_ID` | Your Google Cloud project ID |
+| `GCP_SA_KEY` | JSON key for a service account with these roles: Cloud Run Admin, Cloud Build Editor, Artifact Registry Administrator, Storage Admin, Service Account User, Service Usage Consumer |
+
+### Environment Variables
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `PORT` | `8080` | Set automatically by Cloud Run |
+
+### Manual rollback
+```bash
+gcloud run revisions list --service claims-tracker --region us-central1
+gcloud run services update-traffic claims-tracker --region us-central1 --to-revisions REVISION_NAME=100
+```
+
 ## Development Workflow
 - Each feature was built on its own branch (`feature/claims-api`, `feature/frontend-dashboard`, `feature/docker-ci`, `docs/readme-update`) and merged into `main` through a pull request.
-- GitHub Actions runs the test suite on every pull request.
+- GitHub Actions runs the test suite on every push and pull request, and deploys to Cloud Run automatically when tests pass on `main`.
 
 ## AI Tool Usage
 | Tool | What I used it for |
