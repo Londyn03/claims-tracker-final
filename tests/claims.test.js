@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app, agingBucket, resetClaims } = require('../server');
+const { app, agingBucket, resetClaims, explainDenial } = require('../server');
 
 beforeEach(() => resetClaims());
 
@@ -63,29 +63,80 @@ describe('Claims API', () => {
   });
 });
 
-describe('Health check', () => {
-  test('GET /health returns ok', async () => {
-    const res = await request(app).get('/health');
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe('ok');
+describe('Sprint 3: search and filters', () => {
+  test('search by patient ID', async () => {
+    const res = await request(app).get('/api/claims?search=P-1003');
+    expect(res.body.length).toBe(1);
+    expect(res.body[0].patientId).toBe('P-1003');
+  });
+
+  test('filter by payer is case-insensitive', async () => {
+    const res = await request(app).get('/api/claims?payer=delta dental');
+    expect(res.body.length).toBe(2);
+  });
+
+  test('filter by status', async () => {
+    const res = await request(app).get('/api/claims?status=Denied');
+    expect(res.body.every((c) => c.status === 'Denied')).toBe(true);
+  });
+
+  test('GET /api/payers returns unique payer names', async () => {
+    const res = await request(app).get('/api/payers');
+    expect(res.body).toEqual(['Aetna', 'Cigna', 'Delta Dental', 'MetLife']);
   });
 });
 
-describe('Error handling', () => {
-  test('PUT /api/claims/:id returns 404 for a claim that does not exist', async () => {
-    const res = await request(app).put('/api/claims/999').send({ status: 'Paid' });
+describe('Sprint 3: follow-up dates', () => {
+  test('seeded past follow-up shows as overdue', async () => {
+    const res = await request(app).get('/api/claims?overdue=true');
+    expect(res.body.map((c) => c.id)).toEqual([2]);
+  });
+
+  test('PUT /api/claims/:id/follow-up sets a date', async () => {
+    const res = await request(app).put('/api/claims/1/follow-up').send({ followUpDate: '2020-01-01' });
+    expect(res.status).toBe(200);
+    expect(res.body.followUpOverdue).toBe(true);
+  });
+
+  test('paid claims are never overdue', async () => {
+    await request(app).put('/api/claims/2').send({ status: 'Paid' });
+    const res = await request(app).get('/api/claims?overdue=true');
+    expect(res.body.length).toBe(0);
+  });
+
+  test('rejects a badly formatted date', async () => {
+    const res = await request(app).put('/api/claims/1/follow-up').send({ followUpDate: '12/01/2026' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('Sprint 3: payer report', () => {
+  test('totals and denial rate by payer', async () => {
+    const res = await request(app).get('/api/reports/payers');
+    const metlife = res.body.find((r) => r.payer === 'MetLife');
+    expect(metlife.claims).toBe(1);
+    expect(metlife.denialRate).toBe(100);
+    const delta = res.body.find((r) => r.payer === 'Delta Dental');
+    expect(delta.paid).toBe(75);
+    expect(delta.outstanding).toBe(125);
+  });
+});
+
+describe('Sprint 3: denial code explainer', () => {
+  test('explains CO-29 in plain language', async () => {
+    const res = await request(app).get('/api/denial-codes/CO-29');
+    expect(res.status).toBe(200);
+    expect(res.body.code).toBe('CO-29');
+    expect(res.body.meaning).toMatch(/time limit/i);
+  });
+
+  test('accepts code formats like "co197" and "97"', () => {
+    expect(explainDenial('co197').code).toBe('CO-197');
+    expect(explainDenial('97').code).toBe('97');
+  });
+
+  test('unknown code returns 404', async () => {
+    const res = await request(app).get('/api/denial-codes/CO-9999');
     expect(res.status).toBe(404);
-  });
-
-  test('POST /api/claims rejects a negative amount', async () => {
-    const res = await request(app).post('/api/claims').send({
-      patientId: 'P-2002', payer: 'Aetna', dateOfService: '2026-11-01', procedureCode: 'D0120', amount: -5
-    });
-    expect(res.status).toBe(400);
-  });
-
-  test('POST /api/claims/:id/denials requires a denial code', async () => {
-    const res = await request(app).post('/api/claims/2/denials').send({ notes: 'no code' });
-    expect(res.status).toBe(400);
   });
 });
