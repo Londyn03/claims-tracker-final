@@ -7,7 +7,7 @@ A web app that helps dental and medical billing staff track insurance claims fro
 ## Project Links
 - Jira board: PASTE-JIRA-LINK-HERE
 - Confluence space: PASTE-CONFLUENCE-LINK-HERE
-- Live app (Google Cloud Run): PASTE-CLOUD-RUN-URL-HERE
+- Live app (Google Cloud Run):(https://claims-tracker-869177360535.us-central1.run.app/)
 
 > Note: Atlassian's free plan doesn't allow public/anonymous viewing for Jira or Confluence. Happy to add you as a viewer — just reply with the email you'd like me to use.
 
