@@ -5,8 +5,8 @@ A web app that helps dental and medical billing staff track insurance claims fro
 > **Status:** Complete. Sprint 1 (MVP), Sprint 2 (CI/CD pipeline to Google Cloud Run), and Sprint 3 (search/filters, follow-up dates, payer report, denial code explainer) are done.
 
 ## Project Links
-- Jira board: PASTE-JIRA-LINK-HERE
-- Confluence space: PASTE-CONFLUENCE-LINK-HERE
+- Jira board: (https://londynsworkspace-39665940.atlassian.net/jira/software/projects/CT/boards/34)
+- Confluence space:https://londynsworkspace-39665940.atlassian.net/jira/software/projects/CT/boards/34
 - Live app (Google Cloud Run): https://claims-tracker-869177360535.us-central1.run.app/
 
 > Note: Atlassian's free plan doesn't allow public/anonymous viewing for Jira or Confluence. Happy to add you as a viewer — just reply with the email you'd like me to use.
